@@ -5,6 +5,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- A ring for the equipped prayer beside the survival rings, with its prayer points.
+- The active prayer under the bars, in the look of the buffs.
+
+### Fixed
+
+- The buffs under the bars have the mod's look again in game 1.1.
+- The menu shortcuts row is found again in game 1.1.
+- The numbers inside the survival rings are centred again.
+
 ## [1.17.1] - 2026-11-04
 
 ### Changed

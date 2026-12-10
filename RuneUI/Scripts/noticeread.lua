@@ -16,7 +16,7 @@ local function TexName(t) return Ok(t) and t:GetFullName() or "none" end
 local function Rings(env)
     local rings, order, list = env.Hud and env.Hud() or {}, {}, {}
     for i in pairs(rings) do order[#order + 1] = i end
-    table.sort(order)
+    table.sort(order, function(a, b) return tostring(a) < tostring(b) end)   -- 1 to 3 and "prayer" (prayerring.lua)
     for _, i in ipairs(order) do
         local icon = rings[i].GameIcon
         list[#list + 1] = i .. " " .. (rings[i].Name or "?") .. " " .. (Ok(icon) and TexName(icon.Brush.ResourceObject) or "none")

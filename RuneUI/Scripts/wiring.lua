@@ -70,6 +70,8 @@ function M.Build(H)
         Buffs = nil
     end
     if Buffs then Buffs.Init(Util) AddPart("buffs", Buffs, Util) end
+    local Prayer = Buffs and LoadPart("prayer")   -- the active prayer under the bars, with the buffs' face
+    if Prayer then Prayer.Init(Util) AddPart("active prayer", Prayer, Util) end
     RuneMap = LoadPart("runemap")
     -- the map's four other files: without one of them there is no map
     if RuneMap and not RuneMap.Init({ Look = LoadPart("maplook"), Widget = LoadPart("mapwidget"),
@@ -99,8 +101,15 @@ function M.Build(H)
         end }
     AddPart("runemap", RuneMap, MapCtx)
     -- Text and SetColor: the number under the icon of each ring (the switch "survnumbers"), in Poppins Medium
-    AddPart("survival", Survival, { Log = Log, ById = ById, ClearOurs = ClearOurs, SetColor = SetColor,
-        Text = function(tree, name, size, color, s) return MakeText(tree, name, size, color, s, FindPoppinsMedium()) end })
+    local function RingText(tree, name, size, color, s) return MakeText(tree, name, size, color, s, FindPoppinsMedium()) end
+    AddPart("survival", Survival, { Log = Log, ById = ById, ClearOurs = ClearOurs, SetColor = SetColor, Text = RingText })
+    -- the equipped prayer as a ring beside them, after them in the step: it sits in their widget
+    local PrayerRing = Survival and LoadPart("prayerring")
+    if PrayerRing then
+        PrayerRing.Init(Survival)
+        AddPart("prayer ring", PrayerRing, { Log = Log, ById = ById, ClearOurs = ClearOurs, SetColor = SetColor, Text = RingText,
+            Controller = Controller })
+    end
     if RuneMap then   -- the icon reads the time through the map's reader: one read serves both (maplook.lua ReadClock)
         AddPart("day and night icon", LoadPart("dial"), { Log = Log, ById = ById, Uniq = Uniq, ClearOurs = ClearOurs, CachedTex = CachedTex,
             MayTry = MayTry, Failed = Failed, ReadClock = RuneMap.ReadClock,

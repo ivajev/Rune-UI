@@ -32,6 +32,7 @@ M.ErrorLogged = false   -- main.lua logs one failed step
 local Level = { bars = 1, menu = 1, quest = 1, party = 1, ammo = 1, tools = 1, compass = 1, none = 1 }
 local Until = {}
 local RingLevel, RingUntil, RingLast = {}, {}, {}
+local RingStart = 0   -- every ring shows until then in a new world, the prayer ring too (it may come later)
 local LastSwap = nil
 -- What was last written, by slot (Stale, Wrote): the widget and the opacity, so a step that changes nothing makes no call.
 -- RowMem: the bars' rows (1 to 3) and the trim line ("trim"); RingMem: the survival rings; DrinkMem: the drink rings.
@@ -65,7 +66,7 @@ function M.Forget()
     for g in pairs(Level) do Level[g] = 1 end
     local t = os.clock() + SHOW_AT_START
     Until = { bars = t, buffs = t, menu = t, quest = t, party = t, ammo = t, tools = t }
-    for i = 1, 3 do RingUntil[i] = t end
+    RingStart = t
 end
 M.Forget()
 
@@ -243,7 +244,7 @@ function M.Tick(ctx)
         Wrote(RowMem, "trim", trim, level)
     end
     for i, b in pairs(ctx.Rings()) do
-        local target = (not on or now < (RingUntil[i] or 0)) and 1 or 0
+        local target = (not on or now < math.max(RingUntil[i] or 0, RingStart)) and 1 or 0
         RingLevel[i] = Ease(RingLevel[i] or 1, target, dt)
         local o = RingLevel[i]
         if Stale(RingMem, i, b.Box, o, reassert) then

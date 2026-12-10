@@ -10,7 +10,8 @@
 -- Custom: an element the mod draws itself ("avatar", "map", "cooldowns", "party") or a plain switch (IsSwitch).
 -- A switch has no row in F9: the Rune Skin panel (skinpanel.lua), F8 (creatures) or F6 (immersive) shows it.
 -- PathEnds/UseParent: for shared classes, keep only widgets whose path matches, then climb N parents.
--- Child: move only this named child of the widget's root, not the whole widget.
+-- Child: move only this named child of the widget's root, not the whole widget. Deep: the child is searched at any
+-- depth. Parent: move the panel that holds the named child, not the child.
 local Elements = {
     { Id="vitals",   Name="Health, stamina and shield bars", Classes={"WBP_HUD_PlayerVitalsBars_C"},
       -- the three bars alone, without the room of Rune XP's row under them: the frame is what the player sees and lines
@@ -166,9 +167,10 @@ local Elements = {
     { Id="legend",   Name="Combat key hints",               Classes={"WBP_HUD_InputsLegend_C"},
       Parts=true, Full=true, A={1,1}, Center={X=1780, Y=760}, Size={X=280, Y=200} },
     -- chat, map, spell book, building and bag: the row under the prompts, in rings (menubuttons.lua).
-    -- Deep: the row is three levels down the legend's world page (probe of 29-09-2026).
+    -- Deep: the row is three levels down the legend's world page (probe of 29-09-2026). The game renames the row
+    -- between versions (HorizontalBox_436, then HorizontalBox_0 in 1.1), so it is found as the parent of the chat button.
     { Id="menubtn",  Name="Menu shortcuts",                 Classes={"WBP_InputLegend_World_C"},
-      Child="HorizontalBox_436", Deep=true, Inside="legend", A={1,1}, Center={X=1659, Y=953}, Size={X=395, Y=123} },
+      Child="InputLegend_Contextual_OpenChat", Parent=true, Deep=true, Inside="legend", A={1,1}, Center={X=1659, Y=953}, Size={X=395, Y=123} },
     -- our own tiles, one per recovering spell (cooldowns.lua): left, middle height.
     -- Size: cooldowns.lua's box of six tiles. Turn: the box swaps width and height while the next switch is on.
     { Id="cooldowns", Name="Spell cooldowns",               Custom="cooldowns", Turn="cdhoriz",

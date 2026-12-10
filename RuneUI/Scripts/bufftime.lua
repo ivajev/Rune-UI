@@ -98,8 +98,9 @@ end
 
 local function Tint(d)
     local plain = d.Ours and PLAIN_OURS or PLAIN_GAME
+    if d.Positive then return plain end   -- also a face without a bar (prayer.lua)
     local mid = d.Bar.Brush.ResourceObject
-    if d.Positive or d.Bar:GetVisibility() ~= SHOWN or not (mid and mid:IsValid()) then return plain end
+    if d.Bar:GetVisibility() ~= SHOWN or not (mid and mid:IsValid()) then return plain end
     local c
     mid.VectorParameterValues:ForEach(function(_, e)
         local p = e:get()

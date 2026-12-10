@@ -1,6 +1,8 @@
 -- The menu buttons (chat, map, spell book, building, bag) in the ring style of food, water and rest: the gold rim and
 -- dark centre of survival.lua's ring, the game's own icon in cream on top, and the key in a small dark box under it. The bag's ring fills with the bag's weight, gold, red past 90%.
--- The row is the game's (HorizontalBox_436 in the input legend's world page); apply.lua moves it as "menubtn".
+-- The row is the game's (the panel that holds the chat button in the input legend's world page); apply.lua moves it as
+-- "menubtn". From game 1.1 the row starts with the equipped prayer and a divider image; only the five
+-- InputLegend_Contextual_ entries are buttons.
 -- What each button holds (widget dump, 29-09-2026): Overlay_371 with the grey circle (BackgroundImage) and the
 -- icon (ContextualImage); the bag adds its weight ring (EncumbranceRadialImage, a material with FillBar 0..1),
 -- the ring's track and a weight icon; the key is drawn by ContextualInput under it.
@@ -56,7 +58,8 @@ local function Decorate(ctx, row)
     for i = 0, row:GetChildrenCount() - 1 do
         local entry = row:GetChildAt(i)
         local ename = entry:GetFName():ToString()
-        local ok, err = pcall(function()
+        local ok, err = true, nil
+        if string.find(ename, "^InputLegend_Contextual_") then ok, err = pcall(function()
             local tree = entry.WidgetTree
             local ov = ctx.Find(entry, "Overlay_371")
             local outer = ctx.Find(entry, "Overlay_41")
@@ -101,7 +104,7 @@ local function Decorate(ctx, row)
             local fill
             pcall(function() fill = ctx.Find(entry, "EncumbranceRadialImage").Brush.ResourceObject end)
             Built[#Built + 1] = { Right = rImg, Left = lImg, Fill = fill, GameKey = gameKey, Key = border }
-        end)
+        end) end
         if not ok then ctx.Log("menu buttons: " .. ename .. " failed: " .. tostring(err)) end
     end
     M.Pad = nil   -- new key boxes: Tick sets them for the input in use

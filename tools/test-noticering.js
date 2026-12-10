@@ -297,7 +297,7 @@ local W3, F3, R3 = rings[1], rings[2], rings[3]
 check("numbers off: each ring has its text, unseen and empty, and the icon is as it was", W3.Number and F3.Number and R3.Number and W3.Number.vis == COLLAPSED and W3.Number.text == ""
     and W3.Icon.RenderTransform.Scale == nil and W3.Icon.RenderTransform.Translation.Y == 0)
 check("the text is inside the ring's box, so the immersive mode fades it with the ring", W3.Number.parent.parent == W3.Box and W3.Number.name:find("^RU_Up%d+_%d+_1Num$") ~= nil)
-check("the text sits under the icon, 2 units right of the centre, at 47 percent of the ring's height, in size 12, with a dark edge", W3.Number.slot.h == 2 and W3.Number.slot.v == 1 and Near(W3.Number.slot.pad.Top, 0.47 * 68) and W3.Number.slot.pad.Left == 4 and W3.Number.slot.pad.Right == 0
+check("the text sits under the icon, centred, at 47 percent of the ring's height, in size 12, with a dark edge", W3.Number.slot.h == 2 and W3.Number.slot.v == 1 and Near(W3.Number.slot.pad.Top, 0.47 * 68) and W3.Number.slot.pad.Left == 0 and W3.Number.slot.pad.Right == 0
     and W3.Number.Font.Size == 12 and W3.Number.Font.OutlineSettings.OutlineSize == 1 and SameColour(Tint(W3.Number), S2.ICON_TINT))
 numbersOn = true
 rings = Hud()

@@ -101,7 +101,8 @@ end
 
 ---------------------------------------------------------------- buffs under the bars
 
--- Each buff entry is: SizeBox > Overlay > [icon, Overlay > [ProgressBarImage, TitleText]]. The buff is one icon, with
+-- Each buff entry is: SizeBox > Overlay > [icon, Overlay > [ProgressBarImage, TitleText]], and from game 1.1
+-- SizeBox > HorizontalBox > [ItemImage, VerticalBox > [ProgressBarImage, TitleText]]. The buff is one icon, with
 -- no bar and no title: the mod's face (bufftime.lua), which is the icon and the timer. The game's icon, bar and title
 -- are unseen. The game fills the bar, gives it the buff's colour, and hides it for a buff without a timer: the mod
 -- reads the bar's number (BuffFill) and its colour.
@@ -222,6 +223,11 @@ local function LookAtBuff(d)
         if d.Positive and not Present[name] then d.Arrivals = (d.Arrivals or 0) + 1 end
         Next[name] = true
     end
+    -- side by side (game 1.1), a part the game shows again takes its width and pushes the face aside
+    if d.BarBox then
+        if d.Icon:GetVisibility() ~= 1 then d.Icon:SetVisibility(1) end
+        if d.BarBox:IsValid() and d.BarBox:GetVisibility() ~= 1 then d.BarBox:SetVisibility(1) end
+    end
     BuffTime.Show(d, f, BUFF_ICON)
     PlaceBuff(d)
 end
@@ -234,11 +240,12 @@ local function DecorateBuff(E)
         local box = E.WidgetTree.RootWidget
         local ov = box:GetContent()
         ClearOurs(ov, "RU_Buff")   -- our face from an earlier round
-        -- the game's two: the bar's Overlay and the icon, by class
+        -- the game's two: the bar's panel and the icon, by class
         local icon, barBox
         for i = 0, ov:GetChildrenCount() - 1 do
             local c = ov:GetChildAt(i)
-            if ClassName(c) == "Overlay" then barBox = c else icon = c end
+            local cls = ClassName(c)
+            if cls == "Overlay" or cls == "VerticalBox" then barBox = c else icon = c end
         end
         local bar, title
         for i = 0, (barBox and barBox:GetChildrenCount() or 0) - 1 do
@@ -257,7 +264,16 @@ local function DecorateBuff(E)
         -- the list can give the entry less height than its box (after leaving a house, 29-09-2026): nothing cuts it
         pcall(function() E:SetClipping(0) box:SetClipping(0) ov:SetClipping(0) end)
         BuffTime.Build(E.WidgetTree, G, d, BUFF_ICON, BUFF_LIFT)
-        local s = ov:AddChildToOverlay(d.Face)
+        local s
+        if ClassName(ov) == "HorizontalBox" then
+            -- the icon and the bar side by side: both fold away, so the face alone fills the entry
+            icon:SetVisibility(1)
+            barBox:SetVisibility(1)
+            d.BarBox = barBox
+            s = ov:AddChildToHorizontalBox(d.Face)
+        else
+            s = ov:AddChildToOverlay(d.Face)
+        end
         s:SetHorizontalAlignment(2) s:SetVerticalAlignment(2) s:SetPadding(NO_PAD)
         d.Box, d.Icon, d.Bar = box, icon, bar
         pcall(ShadeBuff, d)

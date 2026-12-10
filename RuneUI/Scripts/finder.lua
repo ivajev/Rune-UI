@@ -252,6 +252,10 @@ local function FindAll(buffsNew)
                     local k = keys[n]
                     if E.Deep then
                         W, k = Survival and Survival.Find(W, E.Child), nil
+                        if W and E.Parent then
+                            local P = W:GetParent()
+                            W = (P and P:IsValid()) and P or nil
+                        end
                     elseif E.Child then
                         local found
                         pcall(function()

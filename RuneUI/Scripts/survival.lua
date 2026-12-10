@@ -13,9 +13,9 @@ local ART_DIR = (RUNEUI_DIR or "ue4ss/Mods/RuneUI/") .. "Art/"
 local RING = 68        -- the game's radial bar is 68 units; the pictures cover exactly that
 local ICON = 68        -- the picture has wide empty edges, so the icon is this big
 -- The number (the approved sketch, option A): the icon shrinks and moves up, the number sits under it in the dark centre,
--- clear of the ring. NUM_RIGHT moves it right: centred as is, it sits 2 units left of the icon (its shadow falls right and
--- down). NUM_EDGE is the dark edge that keeps it readable on the ring's colour.
-local NUM_SIZE, NUM_TOP, NUM_RIGHT = 12, 0.47 * RING, 2
+-- clear of the ring, centred under the icon (measured in game 1.1, 10-12-2026: a shift to the right put it 3 px off).
+-- NUM_EDGE is the dark edge that keeps it readable on the ring's colour.
+local NUM_SIZE, NUM_TOP = 12, 0.47 * RING
 local ICON_SCALE, ICON_LIFT = 0.62, 0.118 * RING
 local NUM_EDGE = { R = 0, G = 0, B = 0, A = 0.9 }
 local COLLAPSED, HIT_TEST_INVISIBLE = 1, 3   -- ESlateVisibility: not there at all, and seen with the mouse going through it
@@ -32,6 +32,7 @@ local KINDS = {
 }
 local ICON_TINT = Lin(0.945, 0.902, 0.784)   -- #f1e6c8
 M.ICON_TINT = ICON_TINT   -- the ring in the warning starts with it (noticering.lua)
+M.RING, M.Lin = RING, Lin   -- the prayer ring is the same size (prayerring.lua)
 
 -- The need ("water", "food" or "rest") of an icon texture, by its full name; nil for another texture
 function M.KindOf(texName)
@@ -57,6 +58,7 @@ local function LoadArt(ctx, outer, name)
     if ok and tex and tex:IsValid() then return tex end
     Once(ctx, "art" .. name, "survival: picture not loaded: " .. name .. " " .. tostring(tex))
 end
+M.LoadArt = LoadArt
 
 local function Picture(tree, name, tex, size)
     local img = New("Image", tree, name)
@@ -104,9 +106,10 @@ local function MakeNumber(ctx, tree, ov, n)
         T:SetFont(fi)
     end)
     T:SetVisibility(COLLAPSED)
-    Add(ov, T, 2, 1, { Left = 2 * NUM_RIGHT, Top = NUM_TOP, Right = 0, Bottom = 0 })
+    Add(ov, T, 2, 1, { Left = 0, Top = NUM_TOP, Right = 0, Bottom = 0 })
     return T
 end
+M.MakeNumber = MakeNumber
 
 -- A widget by name, inside game widgets too
 local function Find(W, name, depth)
@@ -185,12 +188,21 @@ end
 
 local Built = {}       -- one entry per kind: { Right, Left, Texts, Value }
 M.Host, M.Builds = nil, 0
+-- Rings of other parts beside these (prayerring.lua), by name. They are in Built for the immersive mode, keep their
+-- place over a rebuild, and are turned by their own part (Extra is true).
+local Extra = {}
+function M.Join(name, b)
+    b.Extra = true
+    Extra[name], Built[name] = b, b
+end
+function M.Leave(name) Extra[name], Built[name] = nil, nil end
 
 local function Decorate(ctx, U)
     M.Builds = M.Builds + 1
     -- a new name on every build: making an object with the name of a live one can crash the game
     local tag = "RU_Up" .. M.Builds .. "_" .. os.time()
     Built = {}
+    for k, b in pairs(Extra) do Built[k] = b end
     -- the game's dark strip under the numbers
     pcall(function() Find(U.WidgetTree.RootWidget, "TextBackground"):SetRenderOpacity(0.0) end)
     -- the game's line between the rings and the drink buff: the rings have room between them, and in immersive
@@ -314,6 +326,7 @@ local function ShowNumber(ctx, b, on)
         ctx.SetColor(T, c)
     end
 end
+M.ShowNumber = ShowNumber
 
 -- Shows the share p (0..1) of the ring, clockwise from the top. b holds the two half pictures as Right and Left.
 local function Turn(b, p)
@@ -342,7 +355,7 @@ function M.Rings() return Built end
 
 -- Leaving the world: drop the handles into it before the engine frees them (see main.lua)
 function M.Forget()
-    Built = {}
+    Built, Extra = {}, {}
     M.Host, M.Tried = nil, nil
 end
 
@@ -355,7 +368,7 @@ function M.Tick(ctx)
     local name = E.Keys[1]   -- its full name, read by finder.lua's search
     -- alive while any ring stands: one ring that failed must not stop the others from turning
     local function Alive()
-        for _, b in pairs(Built) do if b.Right and b.Right:IsValid() then return true end end
+        for _, b in pairs(Built) do if not b.Extra and b.Right and b.Right:IsValid() then return true end end
         return false
     end
     if name ~= M.Host or not Alive() then
@@ -369,13 +382,13 @@ function M.Tick(ctx)
     local N = ctx.ById("survnumbers")
     local numbers = N ~= nil and N.Visible == true
     for _, b in pairs(Built) do
-        pcall(function()
+        if not b.Extra then pcall(function()
             local p, digits = Share(b)
             if p and p ~= b.Value then b.Value = p Turn(b, p) end
             if digits then b.Digits = digits end
             if b.GameIcon and b.GameRing then Warn(b) end
             ShowNumber(ctx, b, numbers)
-        end)
+        end) end
     end
 end
 

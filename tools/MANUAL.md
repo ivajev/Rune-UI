@@ -125,6 +125,7 @@ Other parts:
 | Quest tracker | The game's own tracker in the Rune UI look: no dark band, the quest in gold, the steps in white. Under Rune Map at first. |
 | Day and night dial | Hidden at first, as the ring of Rune Map is the clock. Show it in F9 to see the time as an icon. |
 | Party panel | Friends in co-op. On at first. |
+| Prayer ring | Left of the water ring while a prayer is equipped. It fills toward the next prayer point and shows the points with Survival numbers. |
 | Arrow and rune count | The count only. The crosshair stays. |
 | Level badge and avatar.png | Put `avatar.png` in the `RuneUI` folder for your picture. |
 | Gamepad | Buttons in menus. |

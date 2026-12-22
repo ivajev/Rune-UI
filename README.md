@@ -2,7 +2,7 @@
 
 A HUD overhaul for RuneScape: Dragonwilds, in the game's own style.
 
-Move, resize, fade or hide 35 HUD parts, and switch between 3 layout profiles, all in the game. The minimap, bars, buffs, party panel, wheels and notices have a new look. Rune UI is a UE4SS Lua mod.
+Move, resize, fade or hide the parts of the HUD, and switch between 3 layout profiles, all in the game. The minimap, bars, buffs, party panel, wheels and notices have a new look. Rune UI is a UE4SS Lua mod.
 
 <p align="center"><img src="docs/before-after.gif" alt="A gold line slides across the same screenshot: the game's own HUD on the left, Rune UI on the right"></p>
 
@@ -10,7 +10,7 @@ Left of the line: the game's own HUD. Right of it: Rune UI.
 
 ## Install
 
-The CurseForge app installs UE4SS 3.0.1 for Dragonwilds. That version does not start with the game, so no mod runs. Use the newer UE4SS build from Nexus:
+The CurseForge app installs UE4SS 3.0.1, which does not start with the game. Use the newer build from Nexus:
 
 1. Go to the files of [UE4SS for RSDragonwilds](https://www.nexusmods.com/runescapedragonwilds/mods/4?tab=files) on Nexus.
 2. Download the file "UE4SS Steam (latest)". Do not use "UE4SS stable Steam": with Rune UI, the game crashes at the main menu.
@@ -19,35 +19,37 @@ The CurseForge app installs UE4SS 3.0.1 for Dragonwilds. That version does not s
 5. Copy the `RuneUI` folder into `Win64\ue4ss\Mods`. Keep the name `RuneUI`.
 6. Start the game and press F9.
 
-The [UE4SS experimental release](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/experimental-latest) on GitHub also works. Download the zip whose name starts with `UE4SS_v3.0.1-`, not the `zDEV` zip. Its `dwmapi.dll` and `ue4ss` folder are at the top of the zip. Then do steps 3 to 6.
+The [UE4SS experimental release](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/experimental-latest) on GitHub also works: take the `UE4SS_v3.0.1-` zip, whose files are at its top. Then do steps 3 to 6.
 
 Other mods that change the HUD can conflict with Rune UI.
 
 ### Rune UI does not show?
 
-Open `Win64\ue4ss\UE4SS.log`. If it says "Fatal Error", UE4SS is the old version: do steps 1 to 4 again. The CurseForge app can put the old UE4SS back when it installs or removes a mod.
+Open `Win64\ue4ss\UE4SS.log`. If it says "Fatal Error" or "timer: old UE4SS", do steps 1 to 4 again. The CurseForge app can put the old UE4SS back when it changes a mod.
 
 ## Usage
 
 - **F9** opens the editor: move, resize, fade or hide a part. The mod saves your layout.
-- **F7** in the editor saves the layout and goes to the next of three profiles.
-- **O** and **I** in the editor export the layout to a file and import it, to share it. **U** picks the folder.
-- **F5** opens Rune Skin, with a switch for each redesigned part.
+- **F7** in the editor goes to the next profile.
+- **O** and **I** in the editor export and import a layout, to share it.
+- **F5** opens Rune Skin, the switches of the new looks.
 - **F8** opens the Rune Map settings.
 - **F6** opens the immersive mode settings, with the camera.
 
-Every key and setting is in [RuneUI/README.txt](RuneUI/README.txt), also in the mod folder. The changes in each version are in [CHANGELOG.md](CHANGELOG.md).
+Every key is in [RuneUI/README.txt](RuneUI/README.txt), and every setting in [tools/MANUAL.md](tools/MANUAL.md). Each version is in [CHANGELOG.md](CHANGELOG.md).
+
+For help, open an [issue](https://github.com/ivajev/Rune-UI/issues).
 
 ## Features
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/immersive-mode.jpg" alt="Immersive mode"><br><b>Immersive mode</b><br>The HUD fades when nothing happens and comes back when you need it.</td>
+<td width="50%" valign="top"><img src="docs/immersive-mode.jpg" alt="Immersive mode"><br><b>Immersive mode</b><br>The HUD fades when nothing happens.</td>
 <td width="50%" valign="top"><img src="docs/immersive-camera.jpg" alt="Immersive camera"><br><b>Immersive camera</b><br>A closer, over-the-shoulder camera.</td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/combat.jpg" alt="Combat text, enemy and boss bars"><br><b>Combat text, enemy and boss bars</b></td>
-<td width="50%" valign="top"><img src="docs/party.jpg" alt="Party panel"><br><b>Party panel</b><br>Have fun with your friends, even the ones who are scared of the dark.</td>
+<td width="50%" valign="top"><img src="docs/party.jpg" alt="Party panel"><br><b>Party panel</b></td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/buffs-cooldowns.jpg" alt="Buffs, debuffs and spell cooldowns"><br><b>Buffs, debuffs and spell cooldowns</b></td>
@@ -66,8 +68,8 @@ Every key and setting is in [RuneUI/README.txt](RuneUI/README.txt), also in the 
 <td width="50%" valign="top"><img src="docs/notice-quest.jpg" alt="Quest notice"><br><b>Quest notice</b></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/farming.jpg" alt="Farming and XP"><br><b>Farming and XP</b><br>Smaller farm plot icons and a new XP bar.</td>
-<td width="50%" valign="top"><img src="docs/editor.jpg" alt="The editor, F9"><br><b>The editor</b><br>F9: move, resize, fade or hide a part.</td>
+<td width="50%" valign="top"><img src="docs/farming.jpg" alt="Farming and XP"><br><b>Farming and XP</b></td>
+<td width="50%" valign="top"><img src="docs/editor.jpg" alt="The editor, F9"><br><b>The editor</b><br>F9.</td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/map-settings.jpg" alt="The map settings, F8"><br><b>The map settings</b><br>F8.</td>
@@ -91,7 +93,7 @@ Every key and setting is in [RuneUI/README.txt](RuneUI/README.txt), also in the 
 
 ## Contributing
 
-To send a change, fork the repository and open a pull request. If the author accepts it, the change becomes a part of Rune UI. The author names you in this README and as co-author of the commit.
+To send a change, open a pull request. If the author accepts it, you are named in this README and as co-author of the commit.
 
 ## License
 

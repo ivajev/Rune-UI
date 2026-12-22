@@ -49,7 +49,7 @@ A layout that hid the group of all notices in an older version has the row "All 
 
 **Share a layout**
 
-O makes `runeui-layout.txt` on your Desktop. It holds the layout of the profile in use: the place, size, opacity and switch of each part, and the immersive wait time. It holds no other setting. A message in the F9 panel says that it worked, and where the file is.
+O makes `runeui-layout.txt` on your Desktop: the place, size, opacity and switch of each part, and the immersive wait time. A message in the F9 panel says where the file is.
 
 To use a layout from another player:
 
@@ -57,7 +57,7 @@ To use a layout from another player:
 2. Open F9 and pick the profile with F7. The import replaces the layout of this profile.
 3. Press I.
 
-The old layout of the profile goes to `runeui-layout-backup.txt`, in the same folder. To get it back, rename that file to `runeui-layout.txt` and press I again. A file that is not a Rune UI layout changes nothing.
+The old layout goes to `runeui-layout-backup.txt`, in the same folder. To get it back, rename that file to `runeui-layout.txt` and press I again.
 
 U in F9 picks the folder for both files: Desktop (at first) or the game folder (`Win64`). To use a folder of your own, open `runeui.txt` and add a line under `[general]`, for example `layoutpath = D:\Games\Layouts`. Then U also offers Own folder.
 
@@ -71,6 +71,8 @@ Rune Skin (F5), Rune Map settings (F8) and immersive mode settings (F6):
 | ] / [ | zoom Rune Map |
 | F9 | go to the layout editor |
 | F5, F8, F6 | save and close |
+
+## Settings
 
 | Rune Skin switch | What it does |
 | --- | --- |

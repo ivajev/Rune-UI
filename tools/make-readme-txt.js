@@ -1,5 +1,6 @@
 // Writes RuneUI/README.txt, the README for players inside the zip, from tools/MANUAL.md.
-// The Install and Keys sections and the list of files come from the manual. Run it after you edit the manual.
+// The Install and Keys sections and the list of files come from the manual; the settings stay there, behind a link.
+// Run it after you edit the manual.
 // With --check it only compares, and fails when README.txt is out of date (npm test runs it).
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
@@ -8,6 +9,11 @@ const OUT = path.join(ROOT, 'RuneUI', 'README.txt');
 const HEAD = `Rune UI
 A UE4SS Lua mod for RuneScape: Dragonwilds.
 Move, resize, fade and hide every part of the HUD, right in the game. With a new map, new rings and new bars in the game's own style.`;
+
+const SETTINGS = `SETTINGS
+
+The panels (F5, F8, F6) explain the setting you select. Every setting is listed here:
+https://github.com/ivajev/Rune-UI/blob/main/tools/MANUAL.md`;
 
 const MORE = `MORE
 
@@ -83,7 +89,7 @@ function trim(a) {
 }
 
 const install = section('Install'), keys = section('Keys'), written = section('Files that the mod writes');
-const text = [HEAD, install.title, body(install.lines), keys.title, body(keys.lines), written.title, files(written.lines), MORE]
+const text = [HEAD, install.title, body(install.lines), keys.title, body(keys.lines), SETTINGS, written.title, files(written.lines), MORE]
   .join('\n\n') + '\n';
 
 if (process.argv.includes('--check')) {

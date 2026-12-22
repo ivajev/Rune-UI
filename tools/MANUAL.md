@@ -11,7 +11,7 @@ The CurseForge app installs UE4SS 3.0.1, which does not start with the game. Use
 3. Open the game folder: `Steam\steamapps\common\RSDragonwilds\RSDragonwilds\Binaries\Win64`
 4. In the zip, copy `dwmapi.dll` and the `ue4ss` folder into `Win64`. They are at the top of the zip. Replace the old files.
 5. Copy the `RuneUI` folder into `Win64\ue4ss\Mods`. Keep the name `RuneUI`.
-6. Start the game and press F9. After a fresh install, a hint about F9 shows once, in the first world.
+6. Start the game and press F9.
 
 Mods that change the HUD can conflict with Rune UI.
 
@@ -46,6 +46,10 @@ F9 opens the layout editor. It moves, resizes and hides the parts of the HUD.
 | ] / [ | zoom Rune Map in / out (also outside it) |
 
 A layout that hid the group of all notices in an older version has the row "All notices (group)". Press Insert on it to show the notices again.
+
+For your own picture on the level badge, put `avatar.png` in the `RuneUI` folder.
+
+With the mod Mod Menu, the Rune UI page is at Esc, MODS, Rune UI.
 
 **Share a layout**
 
@@ -129,12 +133,9 @@ Other parts:
 | Party panel | Friends in co-op. On at first. |
 | Prayer ring | Left of the water ring while a prayer is equipped. It fills toward the next prayer point and shows the points with Survival numbers. |
 | Arrow and rune count | The count only. The crosshair stays. |
-| Level badge and avatar.png | Put `avatar.png` in the `RuneUI` folder for your picture. |
 | Gamepad | Buttons in menus. |
 | Mouse pointer | A gold arrow in the menus and on the big map. |
 | Big map | A quest area is a faint circle with a shield. The mouse goes through the circle. The wheel zooms in three steps; a controller keeps the game's smooth zoom. |
-
-Mod Menu page: press Esc, MODS, Rune UI. It holds the keys and the settings of the four panels.
 
 ## Files that the mod writes (in `Win64`)
 

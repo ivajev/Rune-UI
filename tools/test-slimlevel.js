@@ -74,7 +74,7 @@ local xpRes = { IsValid = Valid, GetFName = function() return { ToString = funct
         fn(1, { get = function() return { ParameterInfo = { Name = { ToString = function() return "FillBar" end } }, ParameterValue = 0.4 } end })
     end } }
 local xpPart = { IsValid = Valid, Brush = { ResourceObject = xpRes }, GetText = function() return { ToString = function() return "+ 13 XP" end } end }
-local xpItem = { IsValid = Valid, GetVisibility = function() return xpVis end }
+local xpItem = { IsValid = Valid, GetAddress = function() return 8 end, GetVisibility = function() return xpVis end }
 local xpGrid = { IsValid = Valid, GetChildrenCount = function() return 1 end, SetRenderScale = function() end,
     GetChildAt = function() return { IsValid = Valid, GetContent = function() return xpItem end } end }
 local xpBox = { Instances = { { IsValid = Valid, GetAddress = function() return 7 end, WidgetTree = { RootWidget = xpGrid } } }, Keys = { "xp-key" } }

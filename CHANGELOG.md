@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- XP gains no longer go missing after two skills gain XP at the same time.
+
 ## [1.17.2] - 2026-12-10
 
 ### Added

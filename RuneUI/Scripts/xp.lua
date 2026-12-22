@@ -259,25 +259,37 @@ local function Build(ctx, bars, host)
     return w
 end
 
--- The game's notices, found once per container: each item's icon, text and ring. A box with no whole item yet is
--- looked at again at the next look, and its circles stay seen (see Look): never no XP at all.
+-- The icon, the text and the ring of a notice, or nil while one of them is missing.
+local function Parts(ctx, item)
+    local icon, text, ring = ctx.Find(item, "SkillIcon"), ctx.Find(item, "XP_Text"), ctx.Find(item, "Ring_Fill")
+    if icon and text and ring then return { W = item, Icon = icon, Text = text, Ring = ring } end
+end
+
+-- The game's notices. The game makes one more only when more skills gain XP at once than before, and later shows any
+-- skill in any of them, so the grid is read at every look for one we do not know. Each is searched once. A notice that
+-- left its slot stays known: without any, the game's circles would be seen again (see Look).
 local function Notices(ctx)
     local box = ctx.ById("xp").Instances[1]
     if not Ok(box) then Q = nil return nil end
-    if Q and Q.Addr == box:GetAddress() and #Q.Items > 0 and Q.Grid:IsValid() then return Q end
-    local grid = box.WidgetTree.RootWidget
-    if not Ok(grid) then Q = nil return nil end
-    local items = {}
-    for i = 0, grid:GetChildrenCount() - 1 do
-        local slot = grid:GetChildAt(i)
-        local item = Ok(slot) and slot:GetContent()
-        if Ok(item) then
-            local icon, text, ring = ctx.Find(item, "SkillIcon"), ctx.Find(item, "XP_Text"), ctx.Find(item, "Ring_Fill")
-            if icon and text and ring then items[#items + 1] = { W = item, Icon = icon, Text = text, Ring = ring } end
+    local addr = box:GetAddress()
+    if not (Q and Q.Addr == addr and Q.Grid:IsValid()) then
+        local grid = box.WidgetTree.RootWidget
+        if not Ok(grid) then Q = nil return nil end
+        Q = { Addr = addr, Grid = grid, Items = {} }
+    end
+    local items, known = {}, {}
+    for _, P in ipairs(Q.Items) do
+        if P.W:IsValid() then
+            items[#items + 1] = P
+            known[P.W:GetAddress()] = true
         end
     end
-    local addr = box:GetAddress()
-    Q = { Addr = addr, Grid = grid, Items = items, Scale = Q and Q.Addr == addr and Q.Grid:IsValid() and Q.Scale or nil }
+    for i = 0, Q.Grid:GetChildrenCount() - 1 do
+        local slot = Q.Grid:GetChildAt(i)
+        local item = Ok(slot) and slot:GetContent()
+        if Ok(item) and not known[item:GetAddress()] then items[#items + 1] = Parts(ctx, item) end
+    end
+    Q.Items = items
     if #items == 0 then Once(ctx, "items", "rune xp: no XP notices in the game's box yet") end
     return Q
 end
@@ -320,7 +332,6 @@ end
 local function Read(q, now)
     local shown = {}
     for _, P in ipairs(q.Items) do
-        if not P.W:IsValid() then Q = nil return end   -- the game made its notices new: found again at the next look
         if P.W:GetVisibility() ~= 1 then shown[#shown + 1] = P end
     end
     if #shown == 0 then q.Since = nil M.Rest(S) return end

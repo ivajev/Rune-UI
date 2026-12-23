@@ -48,7 +48,25 @@ local AT = { Rotation = { X = 0, Y = 0, Z = 0, W = 1 }, Translation = { X = 0, Y
 local HIT = {}
 M.LEVELS = { 3, 6.3, 20 }     -- the zoom levels: close (the game's own start), the zone, the whole map
 
-local function Alive(o) return o and o:IsValid() end   -- a property or a call can give a wrapper of null: pcall does not catch it
+-- A property or a call can give a wrapper of null: pcall does not catch it. A wrapper's IsValid also stays true for an
+-- object the engine is destroying (pending kill): a teleport streams quest areas and their owners out, and a call on one
+-- of them crashed the game inside UE4SS (23-12-2026, five dumps at the same address). The engine's own IsValid
+-- (KismetSystemLibrary) says no for those. Without it (tests, an old build) the wrapper's check alone is used.
+local KSL, KSL_VALID
+local function Alive(o)
+    if not (o and o:IsValid()) then return false end
+    if KSL_VALID == nil then
+        KSL_VALID = false
+        pcall(function()
+            local lib = StaticFindObject("/Script/Engine.Default__KismetSystemLibrary")
+            local fn = StaticFindObject("/Script/Engine.KismetSystemLibrary:IsValid")
+            if lib and lib:IsValid() and fn and fn:IsValid() then KSL, KSL_VALID = lib, fn end
+        end)
+    end
+    if not KSL_VALID then return true end
+    local ok, alive = pcall(KSL_VALID, KSL, o)
+    return ok and alive == true
+end
 
 ---------------------------------------------------------------- the zoom, without the game (tools/test-bigmap.js)
 

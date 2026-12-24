@@ -43,12 +43,26 @@ local ICON_PANELS = { "Canvas_IconsAboveFog", "Canvas_IconsBelowFog" }   -- a ma
 local SHARE = 0.9             -- the shield's share of an icon's own default size
 local SIZE = 8                -- used only when the icon has no default size to scale from
 local AT = { Rotation = { X = 0, Y = 0, Z = 0, W = 1 }, Translation = { X = 0, Y = 0, Z = 0 }, Scale3D = { X = 1, Y = 1, Z = 1 } }
--- The table the game fills with a sweep's hit, which nobody reads. One for the whole run: UE4SS keeps every table it
--- is given to fill (nearby.lua, Out).
-local HIT = {}
 M.LEVELS = { 3, 6.3, 20 }     -- the zoom levels: close (the game's own start), the zone, the whole map
 
-local function Alive(o) return o and o:IsValid() end   -- a property or a call can give a wrapper of null: pcall does not catch it
+-- A property or a call can give a wrapper of null: pcall does not catch it. A wrapper's IsValid also stays true for an
+-- object the engine is destroying (pending kill), and a teleport streams quest areas and their owners out. The engine's
+-- own IsValid (KismetSystemLibrary) says no for those. Without it (tests, an old build) the wrapper's check alone is used.
+local KSL, KSL_VALID
+local function Alive(o)
+    if not (o and o:IsValid()) then return false end
+    if KSL_VALID == nil then
+        KSL_VALID = false
+        pcall(function()
+            local lib = StaticFindObject("/Script/Engine.Default__KismetSystemLibrary")
+            local fn = StaticFindObject("/Script/Engine.KismetSystemLibrary:IsValid")
+            if lib and lib:IsValid() and fn and fn:IsValid() then KSL, KSL_VALID = lib, fn end
+        end)
+    end
+    if not KSL_VALID then return true end
+    local ok, alive = pcall(KSL_VALID, KSL, o)
+    return ok and alive == true
+end
 
 ---------------------------------------------------------------- the zoom, without the game (tools/test-bigmap.js)
 
@@ -149,7 +163,8 @@ end
 ---------------------------------------------------------------- the shields
 
 local function Off(icon)
-    pcall(function() if icon:IsValid() then icon:K2_DestroyComponent(icon) end end)
+    -- a shield the engine is already destroying (its owner streamed out by a teleport) is left to the engine
+    pcall(function() if Alive(icon) then icon:K2_DestroyComponent(icon) end end)
 end
 
 -- the game shows the circle: the component says so; the marker's own visibility when it cannot be asked
@@ -189,7 +204,10 @@ local function AddShield(ctx, owner, file, comp)
         owner:FinishAddComponent(icon, false, AT)
         icon:SetIconTexture(tex)
         local at = comp:K2_GetComponentLocation()
-        icon:K2_SetWorldLocation({ X = at.X, Y = at.Y, Z = at.Z }, false, HIT, false)
+        -- The game writes the hit of the move into the third table, which nobody reads. It is a new table at every call:
+        -- UE4SS reads a filled one back as input, and the hit's weak object fields then crash the game. Shields are few,
+        -- so the tables UE4SS keeps (nearby.lua, Out) stay few.
+        icon:K2_SetWorldLocation({ X = at.X, Y = at.Y, Z = at.Z }, false, {}, false)
     end)
     if not set then Off(icon) return nil end
     local def

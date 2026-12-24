@@ -7,7 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
-- The game no longer crashes when the big map shows a second quest shield (opening the map again, or after a teleport).
+- The game no longer crashes when the big map shows a second quest shield.
 - The big map no longer touches quest areas that a teleport is removing.
 
 ## [1.17.3] - 2026-12-22

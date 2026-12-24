@@ -90,6 +90,7 @@ For help, open an [issue](https://github.com/ivajev/Rune-UI/issues).
 - Eravex for [Move it Move it](https://www.nexusmods.com/runescapedragonwilds/mods/208) and Mathayus for [Mini Map](https://www.curseforge.com/runescape-dragonwilds/ue4ss-mods/mini-map). Their mods gave the idea for Rune UI.
 - Taylor Powell (tcpowell) for the idea and the first code of the map setting "Player name".
 - jonesing4space for fixes.
+- nachobenedetto for the fix of the big map crash.
 
 ## Contributing
 

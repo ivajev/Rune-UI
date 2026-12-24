@@ -167,7 +167,8 @@ end
 ---------------------------------------------------------------- the shields
 
 local function Off(icon)
-    pcall(function() if icon:IsValid() then icon:K2_DestroyComponent(icon) end end)
+    -- a shield the engine is already destroying (its owner streamed out by a teleport) is left to the engine
+    pcall(function() if Alive(icon) then icon:K2_DestroyComponent(icon) end end)
 end
 
 -- the game shows the circle: the component says so; the marker's own visibility when it cannot be asked

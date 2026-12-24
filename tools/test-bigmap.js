@@ -12,6 +12,7 @@ const src = fs.readFileSync(path.join(__dirname, '..', 'RuneUI', 'Scripts', 'big
 const test = `
 local function check(name, cond) if not cond then error("FAIL " .. name, 2) end print("ok   " .. name) end
 local nextAddr = 1000
+allHits = {}
 local function Obj() nextAddr = nextAddr + 1 local o = { Addr = nextAddr, Valid = true }
     function o:IsValid() return self.Valid end function o:GetAddress() return self.Addr end return o end
 
@@ -38,7 +39,7 @@ local function Actor(name)
         if not deferred then icon.FogAtStart = icon.IconFogInteraction end
         function icon:SetIconTexture(t) self.IconTexture = t end
         function icon:SetIconSize(w, h) self.Size = w end
-        function icon:K2_SetWorldLocation(v) self.At = v end
+        function icon:K2_SetWorldLocation(v, sweep, hit) self.At = v allHits[#allHits + 1] = hit end
         function icon:K2_DestroyComponent() self.Valid = false for i, x in ipairs(a.Icons) do if x == self then table.remove(a.Icons, i) end end end
         a.Icons[#a.Icons + 1] = icon
         return icon
@@ -274,6 +275,9 @@ arrivals = { Marker(Comp(side1, secondary)) }
 Step()
 check("after a restart the shield comes back once", #side1.Icons == 1)
 M.Forget(false)
+local seen, shared = {}, false
+for _, h in ipairs(allHits) do if seen[h] then shared = true end seen[h] = true end
+check("every shield gets its own table for the sweep's hit (a kept one crashed UE4SS on the second shield)", #allHits >= 2 and not shared)
 check("new world: nothing is called on the old shields", #side1.Icons == 1)
 print("ALL OK")
 `;

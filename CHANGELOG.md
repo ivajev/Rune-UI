@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The tool bar no longer leaves the slot in use without a mark.
+
 ## [1.17.4] - 2026-12-24
 
 ### Fixed

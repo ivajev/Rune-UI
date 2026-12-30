@@ -39,15 +39,16 @@ function api:SetFont(f) self.font = f end
 function api:SetColorAndOpacity(c) self.colour = c.SpecifiedColor end
 function api:SetShadowOffset(o) self.shadow = o.X end
 function api:SetShadowColorAndOpacity() end
-function api:SetBrush(b) self.set = { Width = b.OutlineSettings.Width, Colour = b.OutlineSettings.Color.SpecifiedColor } end
+function api:SetBrush(b) self.brushes = (self.brushes or 0) + 1 self.set = { Width = b.OutlineSettings.Width, Colour = b.OutlineSettings.Color.SpecifiedColor } end
 function api:SetScalarParameterValue(n, v) self.values[n] = v self.writes = (self.writes or 0) + 1 end
 function api:RemoveFromParent()
     for i, k in ipairs(self.parent.kids) do if k == self then table.remove(self.parent.kids, i) break end end
+    self.parent = nil
 end
 function api:AddChildToOverlay(w)
     self.kids[#self.kids + 1] = w
     w.parent = self
-    local slot = {}
+    local slot = { IsValid = function() return true end }
     function slot:SetHorizontalAlignment() end
     function slot:SetVerticalAlignment() end
     function slot:SetPadding(p) w.pad = p.Left end
@@ -88,7 +89,7 @@ local function Inner(item)
     local count = W("StackSizeText", "WBP_DomTextBlock_C")
     local ov = W("Overlay_31", "Overlay", { image, eq, W("CompatibilityImage", "Image"), bar, count })
     local inv = User("InventorySlot", "WBP_Inventory_ItemSlot_C", W("InternalRootButtonBase", "CommonButtonInternalBase", { W("SizeBox_0", "SizeBox", { ov }) }))
-    inv.t = { mat = mat, eq = eq, pb = pb, count = count, ov = ov, item = item }
+    inv.t = { tree = inv.Tree, mat = mat, eq = eq, pb = pb, count = count, ov = ov, item = item }
     return inv
 end
 local function Slot(n, item)
@@ -118,9 +119,25 @@ local panel = Hold("MainPanel", "WBP_Inventory_MainPanel_C", content)
 local function T(i) return slots[i].ov.kids[1].t end   -- the inner slot's parts, as the game has them now
 local function Edges(i)
     local out = {}
-    for _, k in ipairs(T(i).ov.kids) do if string.find(k.name, "^RU_TbEdge") then out[#out + 1] = k end end
+    for _, k in ipairs(T(i).ov.kids) do if string.find(k.name, "^RU_Tb") then out[#out + 1] = k end end
     return out
 end
+-- the one edge of a slot that is seen: nil when there is none, an error when there are two
+local function Seen(i)
+    local seen
+    for _, e in ipairs(Edges(i)) do
+        if e.vis == 3 then
+            if seen then error("slot " .. i .. " shows two edges") end
+            seen = e
+        end
+    end
+    return seen
+end
+local function IsBright(i) local e = Seen(i) return e ~= nil and e.set.Width == 2 end
+local function IsThin(i) local e = Seen(i) return e ~= nil and e.set.Width == 1 end
+local function Alpha(i) local e = Seen(i) return e and e.set.Colour.A or -1 end
+-- how often a slot's edges got a brush ("brushes") or another visibility ("draws")
+local function Count(i, key) local n = 0 for _, e in ipairs(Edges(i)) do n = n + (e[key] or 0) end return n end
 
 FName = function(s) return s end
 StaticFindObject = function(p) return p end
@@ -142,19 +159,19 @@ local function said(what) local n = 0 for _, m in ipairs(logs) do if string.find
 T(2).eq.vis = 4   -- the axe is in the hand
 Step()
 check("the square is see-through on every slot", T(1).mat.values["Background Opacity"] == 0.32 and T(3).mat.values["Background Texture Opacity"] == 0)
-check("one gold edge per slot, set in by the square's margin", #Edges(1) == 1 and #Edges(3) == 1 and Edges(1)[1].pad == 3.25)
-check("the edge takes no clicks", Edges(1)[1].vis == 3)
+check("two gold edges per slot, set in by the square's margin", #Edges(1) == 2 and #Edges(3) == 2 and Edges(1)[1].pad == 3.25 and Edges(1)[2].pad == 3.25)
+check("one edge is seen on every slot, and it takes no clicks", Seen(1) ~= nil and Seen(2) ~= nil and Seen(3) ~= nil)
 check("the number in the HUD font, cream, with a shadow", slots[1].header.font.FontObject == "Poppins" and slots[1].header.font.Size == 11
     and near(slots[1].header.colour.R, 0.88) and slots[1].header.shadow == 1)
 check("the stack count too", T(3).count.font.FontObject == "Poppins" and T(3).count.colour ~= nil)
 check("the durability keeps the game's colour, on a dark track", T(1).pb.FillColorAndOpacity.G == 0.40 and T(1).pb.WidgetStyle.BackgroundImage.TintColor.SpecifiedColor.A == 0.5)
 check("the orange frame is unseen on every slot", T(1).eq.op == 0 and T(2).eq.op == 0)
-check("the slot in use: a bright edge, 2 wide", Edges(2)[1].set.Width == 2 and Edges(2)[1].set.Colour.A == 1)
-check("the other slots: the thin edge", Edges(1)[1].set.Width == 1 and near(Edges(1)[1].set.Colour.A, 0.45))
+check("the slot in use: a bright edge, 2 wide", IsBright(2) and Alpha(2) == 1)
+check("the other slots: the thin edge", IsThin(1) and near(Alpha(1), 0.45))
 check("the log: ready once, no failure", said("tool bar: tiles") == 1 and said("not ") == 0)
 
 Step()
-check("a second look adds no second edge", #Edges(1) == 1 and #Edges(2) == 1 and made == 8)
+check("a second look adds no more edges", #Edges(1) == 2 and #Edges(2) == 2 and made == 16)
 -- a known slot costs no walk over the children of its overlay: the inner slot is asked for where it was
 local walks = 0
 for _, sl in ipairs(slots) do
@@ -162,7 +179,7 @@ for _, sl in ipairs(slots) do
     sl.ov.GetChildrenCount = function(self) walks = walks + 1 return count(self) end
 end
 Step()
-check("a known slot is not walked by name", walks == 0 and made == 8)
+check("a known slot is not walked by name", walks == 0 and made == 16)
 for _, sl in ipairs(slots) do sl.ov.GetChildrenCount = nil end
 
 -- an idle, known bar: the cost of the looks of one second
@@ -196,20 +213,17 @@ check("one look proves one or two slots, not all", gridReads - gv <= 2)
 hud.shown = false
 T(1).eq.vis, T(2).eq.vis = 4, 1
 Step()
-check("with the HUD off the screen the edge still follows the mark, in one look", Edges(1)[1].set.Width == 2 and Edges(2)[1].set.Width == 1)
+check("with the HUD off the screen the edge still follows the mark, in one look", IsBright(1) and IsThin(2))
 hud.shown = true
 T(1).eq.vis, T(2).eq.vis = 1, 4
 Step()
+local b1, b2, b3, d3 = Count(1, "brushes"), Count(2, "brushes"), Count(3, "brushes"), Count(3, "draws")
 T(2).eq.vis, T(1).eq.vis = 1, 4   -- the staff in the hand now
 Step()
-check("the bright edge follows the item in the hand", Edges(1)[1].set.Width == 2 and Edges(2)[1].set.Width == 1 and near(Edges(2)[1].set.Colour.A, 0.45))
-local d1, d2, d3 = Edges(1)[1].draws, Edges(2)[1].draws, Edges(3)[1].draws
-T(1).eq.vis, T(2).eq.vis = 1, 4
-Step()
-check("an edge that changes its look is drawn again, and stays seen", Edges(1)[1].draws > d1 and Edges(2)[1].draws > d2 and Edges(1)[1].vis == 3 and Edges(2)[1].vis == 3)
-check("an edge that keeps its look is left alone", Edges(3)[1].draws == d3)
-T(2).eq.vis, T(1).eq.vis = 1, 4
-Step()
+check("C1 the slot that comes into use shows the bright edge, 2 wide, full gold, and no thin one", IsBright(1) and Alpha(1) == 1)
+check("C1 by visibility alone: no brush changes", Count(1, "brushes") == b1 and Count(2, "brushes") == b2 and Count(3, "brushes") == b3)
+check("C2 the slot that goes out of use shows the thin edge, 1 wide, 45%, and no bright one", IsThin(2) and near(Alpha(2), 0.45))
+check("an edge that keeps its look is left alone", Count(3, "draws") == d3)
 
 -- a new slot in use is a swap: it brings the bar back in the immersive mode
 local s0 = M.Swaps
@@ -226,8 +240,15 @@ check("back to the first slot: one more", M.Swaps == s0 + 2)
 local r1 = bar.reads or 0
 for k = 1, 7 do bar.op = 1 - k * 0.1 Step(0.16) end
 check("while the bar fades, its opacity is read at every look", (bar.reads or 0) - r1 >= 6)
-check("and the edges follow it", near(Edges(3)[1].set.Colour.A, 0.45 * 0.3))
+check("C3 the edges follow it, each in its own colour", IsBright(1) and near(Alpha(1), 0.3) and IsThin(3) and near(Alpha(3), 0.45 * 0.3))
+T(1).eq.vis, T(2).eq.vis = 1, 4
+Step()
+check("C3 on a faded bar the unseen edge has the opacity too", IsThin(1) and near(Alpha(1), 0.45 * 0.3) and IsBright(2) and near(Alpha(2), 0.3))
+T(2).eq.vis, T(1).eq.vis = 1, 4
+Step()
+local faded = Count(3, "draws")
 bar.op = 1 Second()
+check("C3 a new opacity draws the edge again", Count(3, "draws") > faded and near(Alpha(3), 0.45))
 
 T(1).pb.FillColorAndOpacity = { R = 0.9, G = 0.1, B = 0.05, A = 1 }   -- the game: this item breaks soon
 Step()
@@ -243,19 +264,23 @@ local new = Inner("potion")
 slots[3].ov.kids[1] = new
 new.parent = slots[3].ov
 Second()
-check("a slot built new is painted again", #Edges(3) == 1 and T(3).item == "potion" and T(3).mat.values["Background Opacity"] == 0.32 and T(3).eq.op == 0)
+check("a slot built new is painted again", #Edges(3) == 2 and T(3).item == "potion" and T(3).mat.values["Background Opacity"] == 0.32 and T(3).eq.op == 0)
 check("and its count is styled", T(3).count.font.FontObject == "Poppins")
 
 -- parts the game takes away while the slot itself stays
 local n0 = made
 T(1).eq.valid = false
 Step()
-check("a slot whose frame is gone is painted again, not called", made == n0 + 1 and #Edges(1) == 1)
+check("a slot whose frame is gone is painted again, not called", made == n0 + 2 and #Edges(1) == 2)
 T(1).eq.valid = true
 local lost = Edges(2)[1]
-lost:RemoveFromParent() lost.parent = nil   -- the game built the slot's parts new: our edge is out of it
+lost:RemoveFromParent()   -- the game built the slot's parts new: our edge is out of it
 Second()
-check("a slot that lost its edge gets one again", #Edges(2) == 1 and Edges(2)[1] ~= lost)
+check("a slot that lost its first edge gets both again", #Edges(2) == 2 and Edges(2)[1] ~= lost)
+lost = Edges(2)[2]
+lost:RemoveFromParent()
+Second()
+check("a slot that lost its second edge gets both again", #Edges(2) == 2 and Edges(2)[2] ~= lost)
 local n1 = made
 slots[1].ov.kids[1], slots[1].ov.kids[2] = slots[1].ov.kids[2], slots[1].ov.kids[1]   -- the number first, the item slot second
 local function T1() return slots[1].ov.kids[2].t end
@@ -266,30 +291,35 @@ local outer = Slot(1, "bow")
 slots[1] = outer
 bar.WidgetTree.RootWidget.kids[1] = outer
 Second()
-check("a whole slot built new is painted", #Edges(1) == 1 and T(1).item == "bow" and slots[1].header.font.FontObject == "Poppins")
+check("a whole slot built new is painted", #Edges(1) == 2 and T(1).item == "bow" and slots[1].header.font.FontObject == "Poppins")
 
 -- the tool wheel is open: the game sets the main panel to opacity 0, and an outline does not take that by itself
 T(1).eq.vis = 4   -- the bow is in the hand
 panel.op = 0
 Step(0.3)
-check("the wheel open: no edge is seen, the thin one and the bright one", Edges(1)[1].set.Colour.A == 0 and Edges(2)[1].set.Colour.A == 0 and Edges(3)[1].set.Colour.A == 0)
-check("and every edge is hidden, not only see-through", Edges(1)[1].vis == 2 and Edges(2)[1].vis == 2 and Edges(3)[1].vis == 2)
+local function Gone(i)
+    for _, e in ipairs(Edges(i)) do if e.set.Colour.A ~= 0 or e.vis == 3 then return false end end
+    return #Edges(i) > 0
+end
+local allGone = true
+for i = 1, 8 do allGone = allGone and Gone(i) end
+check("C4 the wheel open: both edges of every slot are hidden and see-through", allGone)
 panel.op = 1
 Step(0.3)
-check("the wheel closed: the edges are back", near(Edges(1)[1].set.Colour.A, 1) and near(Edges(3)[1].set.Colour.A, 0.45) and Edges(1)[1].vis == 3 and Edges(3)[1].vis == 3)
+check("C4 the wheel closed: the right edge is back", IsBright(1) and near(Alpha(1), 1) and IsThin(3) and near(Alpha(3), 0.45))
 bar.op = 0.5   -- the render opacity that main.lua sets on a bar that is not selected in the editor
 Step(0.3)
-check("a dimmed bar: the edges are dimmed with it", near(Edges(3)[1].set.Colour.A, 0.225))
+check("a dimmed bar: the edges are dimmed with it", near(Alpha(3), 0.225) and near(Alpha(1), 0.5))
 bar.op = 1
 panel.valid = false   -- the game built the panel new, with the wheel open
 local panel2 = Hold("MainPanel", "WBP_Inventory_MainPanel_C", content)
 panel2.op = 0
 Step(0.3)
 Step(0.3)
-check("a panel built new is found, and no call goes to the old one", Edges(3)[1].set.Colour.A == 0 and said("not ") == 0)
+check("a panel built new is found, and no call goes to the old one", Gone(3) and said("not ") == 0)
 panel2.op = 1
 Step(0.3)
-check("and the edges are back with it", near(Edges(3)[1].set.Colour.A, 0.45))
+check("and the edges are back with it", near(Alpha(3), 0.45))
 
 -- the game frees the bar's grid while the bar stays: the grid is a handle from a property, and it reads invalid
 local deadCalls = 0
@@ -306,10 +336,10 @@ bar.WidgetTree.RootWidget = grid2
 local painted = made
 Second()
 for n = 1, 8 do slots[n] = fresh[n] end
-check("a new grid is found, and its slots are painted", deadCalls == 0 and made == painted + 8 and #Edges(1) == 1 and #Edges(8) == 1)
+check("a new grid is found, and its slots are painted", deadCalls == 0 and made == painted + 16 and #Edges(1) == 2 and #Edges(8) == 2)
 T(5).eq.vis = 4
 Step()
-check("and the bar follows its slots again", Edges(5)[1].set.Width == 2)
+check("and the bar follows its slots again", IsBright(5))
 T(5).eq.vis = 1
 T(1).eq.vis = 4   -- the bow is in the hand again, as before the new grid
 Step()
@@ -319,13 +349,13 @@ clock = clock + 0.05 M.Tick(ctx)
 check("no look before its time", made == before)
 slots[2].valid = false
 Step()
-check("a slot that is gone stops nothing", #Edges(1) == 1 and said("not ") == 0)
+check("a slot that is gone stops nothing", #Edges(1) == 2 and said("not ") == 0)
 M.Forget()
 Step()
-check("after a new world every slot is painted again, with one edge", #Edges(1) == 1 and made > before)
+check("after a new world every slot is painted again, with no old edge left", #Edges(1) == 2 and made > before)
 
 -- a call of the game fails between the two changes of visibility: the edge is collapsed for one look, not for good
-local e = Edges(1)[1]
+local e = Seen(1)
 local throws = 1
 e.SetVisibility = function(self, v)
     if v ~= 1 and throws > 0 then throws = throws - 1 error("the game refused the call") end
@@ -340,6 +370,73 @@ local d = e.draws
 Step()
 check("then the edge is left alone, and the log has the failure once", e.draws == d and said("a slot not painted") == 1)
 bar.op = 1
+Second()
+
+-- an edge that cannot be made or added: the orange frame of that slot stays
+local build = StaticConstructObject
+local function NewWorld()
+    for n = 1, 8 do slots[n] = Slot(n, "axe") end
+    bar.WidgetTree.RootWidget = W("SlotGridContainer", "UniformGridPanel", { table.unpack(slots) })
+    T(4).eq.vis = 4
+    logs = {}
+    M = load(SRCTEXT)()
+end
+local function Framed(i) return (T(i).eq.op or 1) == 1 end
+local function OthersAreFine()
+    for i = 1, 8 do if i ~= 4 and (Framed(i) or not IsThin(i)) then return false end end
+    return true
+end
+local function Fail(how)
+    if how == "throws" then error("the game refused the call") end
+    return { IsValid = function() return false end }
+end
+-- slot 4: the first "works" edges of each paint are made or added, the next one fails
+local function BreakMake(works, how)
+    local left = works
+    StaticConstructObject = function(class, outer, name)
+        if outer ~= T(4).tree then return build(class, outer, name) end
+        if left == 0 then left = works return Fail(how) end
+        left = left - 1
+        return build(class, outer, name)
+    end
+end
+local function BreakAdd(works, how)
+    local left = works
+    T(4).ov.AddChildToOverlay = function(self, w)
+        if left == 0 then left = works return Fail(how) end
+        left = left - 1
+        return api.AddChildToOverlay(self, w)
+    end
+end
+local function Repair() StaticConstructObject = build T(4).ov.AddChildToOverlay = nil end
+local BREAKS = { { "made", BreakMake }, { "added", BreakAdd } }
+
+for _, b in ipairs(BREAKS) do
+    for works = 0, 1 do
+        for _, how in ipairs({ "throws", "gives nothing" }) do
+            NewWorld()
+            b[2](works, how)
+            Second() Second()
+            local case = "edge " .. works + 1 .. " not " .. b[1] .. ", the call " .. how
+            check("C5 " .. case .. ": the orange frame stays with no edge of ours, the other slots have theirs", Framed(4) and not Seen(4) and OthersAreFine())
+            check("C5 " .. case .. ": the log has it once", said("a slot not painted") == 1)
+            Repair()
+            Second()
+            check("C6 then both edges are in: the orange frame is unseen", T(4).eq.op == 0 and #Edges(4) == 2 and IsBright(4))
+        end
+    end
+end
+
+for _, b in ipairs(BREAKS) do
+    NewWorld()
+    Step()
+    check("C6 both edges in the slot: the orange frame is unseen", T(4).eq.op == 0 and IsBright(4))
+    Edges(4)[1]:RemoveFromParent()
+    b[2](0, "throws")
+    Second() Second()
+    check("C7 painted again, an edge not " .. b[1] .. ": the orange frame is seen again, with no old edge", Framed(4) and #Edges(4) == 0)
+    Repair()
+end
 
 print(fails == 0 and "ALL PASS" or (fails .. " FAILED"))
 return fails

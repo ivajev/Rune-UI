@@ -1,22 +1,6 @@
--- The tool bar as tiles. Each slot looks like a spell cooldown tile: the game's black square see-through, a thin gold
--- edge, the slot number and the stack count in Poppins and cream, the durability bar on a see-through track.
--- The slot in use has a bright edge, 2 wide; the game's orange frame goes unseen.
--- The bar (probes 12 and 13, 02-10-2026): WBP_Inventory_QuickAccesBar_C > SlotGridContainer > 8 x
--- WBP_Inventory_QuickAccess_ItemSlot_C: SizeBox_0 > Overlay_31 [InventorySlot, HeaderText (the number)].
--- InventorySlot (WBP_Inventory_ItemSlot_C, the bag's slots are the same class and stay as they are): button >
--- SizeBox_0 > Overlay_31 [ItemImage, EquippedImage, .., DurabilityBar, StackSizeText, ..]. ItemImage's material
--- (MI_Item_Selected) draws the square and the item: "Background Opacity" and "Background Texture Opacity" are
--- its square. EquippedImage is seen (visibility 4) on the slot in use, else collapsed.
--- The game builds a slot new when its item changes, so every slot is proved again about once a second (one slot in
--- each look): a new one is painted whole. A known slot costs the checks that its parts are still alive, and one
--- read of the equipped mark. main.lua moves the bar as "toolbar" and loads this file with pcall.
--- The edge is an outline, and an outline ignores the opacity of the widgets above it (see cooldowns.lua). While the
--- tool wheel is open, the game sets the bag's main panel, 8 widgets above the bar, to opacity 0 (probes of
--- 03-10-2026): the bar went and our edges stayed. So the edge takes the opacity of every widget from the bar up to
--- the top of the HUD by its own colour, and is hidden at opacity 0.
--- The game draws the edge again only when a call tells it to, and a brush written in place tells it nothing: the
--- bright edge stayed on the slot of the item before, and the edges stayed with the wheel open (probes of
--- 03-10-2026). So each change of an edge ends with two changes of its visibility.
+-- The tool bar as tiles: each slot gets a see-through square, a thin and a bright gold edge, and the font of the HUD.
+-- The bar: WBP_Inventory_QuickAccesBar_C > SlotGridContainer > 8 x WBP_Inventory_QuickAccess_ItemSlot_C > InventorySlot.
+-- An outline ignores the opacity of the widgets above it, so the edges take that opacity in their own colour.
 
 local M = {}
 
@@ -26,6 +10,7 @@ local TEXT = 11      -- the cooldown tiles' seconds; the game's number is 12
 local EVERY = 0.15   -- seconds between two looks: the edge follows the item in hand without a wait to be seen
 local PROVE = 7      -- looks between two proofs of one slot, about a second: the structure, and the material's values
 local OPACITY = 0.25 -- seconds between two reads of the opacity above the bar
+local SEEN, COLLAPSED, HIDDEN = 3, 1, 2   -- ESlateVisibility: SEEN takes no clicks
 
 local function Lin1(c) if c <= 0.04045 then return c / 12.92 end return ((c + 0.055) / 1.055) ^ 2.4 end
 local function Lin(r, g, b, a) return { R = Lin1(r), G = Lin1(g), B = Lin1(b), A = a or 1.0 } end
@@ -64,16 +49,52 @@ local function Style(ctx, T)
     T:SetShadowColorAndOpacity({ R = 0, G = 0, B = 0, A = 0.8 })
 end
 
-local function Edge(S, used, op)
+local function OutlineColour(c, op)
+    return { SpecifiedColor = { R = c.R, G = c.G, B = c.B, A = c.A * op }, ColorUseRule = 0 }
+end
+
+local function MakeEdge(ctx, tree, name, width, colour)
+    local img = StaticConstructObject(StaticFindObject("/Script/UMG.Image"), tree, ctx.G(name))
+    if not Ok(img) then error("the edge " .. name .. " was not made") end
+    local b = img.Brush
+    b.DrawAs = 4   -- RoundedBox: an outline with nothing inside, so it covers nothing
+    b.TintColor = { SpecifiedColor = { R = 0, G = 0, B = 0, A = 0 }, ColorUseRule = 0 }
+    b.OutlineSettings.RoundingType = 0
+    b.OutlineSettings.CornerRadii = { X = 0, Y = 0, Z = 0, W = 0 }   -- square, as the game's square under it
+    b.OutlineSettings.Width = width
+    b.OutlineSettings.Color = OutlineColour(colour, 1)
+    img:SetBrush(b)
+    img:SetVisibility(COLLAPSED)
+    return img
+end
+
+local function AddEdge(overlay, edge)
+    local place = overlay:AddChildToOverlay(edge)
+    if not Ok(place) then error("an edge was not added") end
+    place:SetHorizontalAlignment(0)
+    place:SetVerticalAlignment(0)
+    place:SetPadding({ Left = INSET, Top = INSET, Right = INSET, Bottom = INSET })
+end
+
+local function FadeEdge(edge, colour, op)
+    local b = edge.Brush
+    b.OutlineSettings.Color = OutlineColour(colour, op)
+    edge:SetBrush(b)
+    edge:SetVisibility(COLLAPSED)   -- the game draws a new brush only after a change of visibility
+end
+
+local function ShowEdge(S, used, op)
     if S.Used == used and S.Op == op then return end
-    local c = used and GOLD or EDGE
-    local b = S.Edge.Brush
-    b.OutlineSettings.Width = used and 2 or 1
-    b.OutlineSettings.Color = { SpecifiedColor = { R = c.R, G = c.G, B = c.B, A = c.A * op }, ColorUseRule = 0 }
-    S.Edge:SetBrush(b)
-    S.Edge:SetVisibility(1)                    -- collapsed and back in one step: the game draws the edge again
-    S.Edge:SetVisibility(op > 0.01 and 3 or 2)   -- 3 seen, takes no clicks; 2 hidden
-    S.Used, S.Op = used, op   -- stored last: after a call that failed, the next look does the change again
+    local faded = S.Op ~= op
+    S.Op = nil   -- after a call that failed, the next look does the whole change again
+    if faded then
+        FadeEdge(S.Thin, EDGE, op)
+        FadeEdge(S.Bright, GOLD, op)
+    end
+    local shown = op > 0.01 and SEEN or HIDDEN
+    S.Thin:SetVisibility(used and COLLAPSED or shown)
+    S.Bright:SetVisibility(used and shown or COLLAPSED)
+    S.Used, S.Op = used, op
 end
 
 -- The opacity of the bar on the screen: its own times that of every widget above it. The widgets are found once
@@ -116,13 +137,14 @@ local function Paint(ctx, W, ov, inv, idx)
     local iov = Ok(box) and box:GetChildAt(0)
     if not Ok(iov) then return nil end
     local S = { WAddr = W:GetAddress(), InvAddr = inv:GetAddress(), InvIdx = idx, Ov = ov }
+    S.Eq = Child(iov, "EquippedImage")
+    if S.Eq then S.Eq:SetRenderOpacity(1.0) end
     local bar
     for i = iov:GetChildrenCount() - 1, 0, -1 do
         local c = iov:GetChildAt(i)
         if Ok(c) then
             local n = Nm(c)
             if n == "ItemImage" then S.Item = c
-            elseif n == "EquippedImage" then S.Eq = c
             elseif n == "DurabilityBar" then bar = c
             elseif n == "StackSizeText" then
                 local okT, errT = pcall(Style, ctx, c)
@@ -133,7 +155,6 @@ local function Paint(ctx, W, ov, inv, idx)
     if not S.Item then return nil end
     local okH, errH = pcall(Style, ctx, Child(ov, "HeaderText"))
     if not okH then Once(ctx, "style", "tool bar: a text not styled: " .. tostring(errH)) end
-    if S.Eq then S.Eq:SetRenderOpacity(0.0) end   -- its visibility still says which slot is in use
     if bar then
         pcall(function()
             local dtree = bar.WidgetTree
@@ -146,21 +167,13 @@ local function Paint(ctx, W, ov, inv, idx)
             pb.WidgetStyle.BackgroundImage.TintColor = { SpecifiedColor = TRACK, ColorUseRule = 0 }
         end)
     end
-    local img = StaticConstructObject(StaticFindObject("/Script/UMG.Image"), itree, ctx.G("RU_TbEdge"))
-    local b = img.Brush
-    b.DrawAs = 4   -- RoundedBox: an outline with nothing inside, so it covers nothing
-    b.TintColor = { SpecifiedColor = { R = 0, G = 0, B = 0, A = 0 }, ColorUseRule = 0 }
-    b.OutlineSettings.RoundingType = 0
-    b.OutlineSettings.CornerRadii = { X = 0, Y = 0, Z = 0, W = 0 }   -- square, as the game's square under it
-    b.OutlineSettings.Width = 1
-    b.OutlineSettings.Color = { SpecifiedColor = EDGE, ColorUseRule = 0 }
-    img:SetBrush(b)
-    img:SetVisibility(3)   -- seen, takes no clicks
-    local s = iov:AddChildToOverlay(img)
-    s:SetHorizontalAlignment(0)
-    s:SetVerticalAlignment(0)
-    s:SetPadding({ Left = INSET, Top = INSET, Right = INSET, Bottom = INSET })
-    S.Edge, S.Used, S.Iov, S.IovAddr = img, false, iov, iov:GetAddress()
+    S.Thin = MakeEdge(ctx, itree, "RU_TbThin", 1, EDGE)
+    S.Bright = MakeEdge(ctx, itree, "RU_TbBright", 2, GOLD)
+    AddEdge(iov, S.Thin)
+    AddEdge(iov, S.Bright)
+    S.Thin:SetVisibility(SEEN)
+    S.Used, S.Op = false, 1
+    if S.Eq then S.Eq:SetRenderOpacity(0.0) end   -- its visibility still says which slot is in use
     return S
 end
 
@@ -181,20 +194,17 @@ local function Keep(S, turn, op)
         end
     end
     local v = S.Eq and S.Eq:GetVisibility()
-    Edge(S, v ~= nil and v ~= 1 and v ~= 2, op)   -- 1 collapsed, 2 hidden
+    ShowEdge(S, v ~= nil and v ~= COLLAPSED and v ~= HIDDEN, op)
 end
 
 -- Held: every part that Keep calls is alive. This is the check of each look, and it costs one call per part.
 local function Held(S)
-    return S.Ov:IsValid() and S.Item:IsValid() and S.Edge:IsValid() and (not S.Eq or S.Eq:IsValid())
+    return S.Item:IsValid() and S.Thin:IsValid() and S.Bright:IsValid() and (not S.Eq or S.Eq:IsValid())
 end
 
--- Proved: the same slot, the same inner slot in it, and every part Keep calls still there. A part that the game
--- took out of the slot reads valid until the engine frees it, so the edge is also asked for its parent: that
--- finds a slot whose inner parts the game cleared. A new inner overlay or a new ItemImage alone in a kept slot is
--- not found until the engine frees the old one, about a minute (which parts the game builds new is not known,
--- 02-10-2026). This runs once a second for each slot, and at once for a slot that Held does not pass.
--- The inner slot is first looked for where it was; only when it is not there does the walk by name run.
+local function InSlot(edge) return edge:IsValid() and Ok(edge:GetParent()) end
+
+-- A part that the game took out of the slot reads valid until the engine frees it, so each edge is asked for its parent.
 local function Look(ctx, grid, slots, i)
     local W = grid:GetChildAt(i)
     if not Ok(W) then slots[i] = nil return end
@@ -202,12 +212,14 @@ local function Look(ctx, grid, slots, i)
     local known = false
     if S and S.WAddr == W:GetAddress() and S.Ov:IsValid() then
         local inv, idx = S.Ov:GetChildAt(S.InvIdx), S.InvIdx
-        if not (Ok(inv) and inv:GetAddress() == S.InvAddr) then inv, idx = Child(S.Ov, "InventorySlot") end
-        if inv and inv:GetAddress() == S.InvAddr and S.Item:IsValid() and S.Edge:IsValid()
-            and (not S.Eq or S.Eq:IsValid()) then
+        local same = Ok(inv) and inv:GetAddress() == S.InvAddr
+        if not same then
+            inv, idx = Child(S.Ov, "InventorySlot")
+            same = inv and inv:GetAddress() == S.InvAddr
+        end
+        if same then
             S.InvIdx = idx
-            local p = S.Edge:GetParent()
-            known = Ok(p) and p:GetAddress() == S.IovAddr
+            known = S.Item:IsValid() and (not S.Eq or S.Eq:IsValid()) and InSlot(S.Thin) and InSlot(S.Bright)
         end
     end
     if not known then
@@ -216,6 +228,7 @@ local function Look(ctx, grid, slots, i)
         local ov = Ok(root) and root:GetChildAt(0)
         local inv, idx
         if Ok(ov) then inv, idx = Child(ov, "InventorySlot") end
+        slots[i] = nil   -- a paint that fails must not leave the old edges in use
         S = inv and Paint(ctx, W, ov, inv, idx) or nil
         slots[i] = S
         if S then M.Painted = (M.Painted or 0) + 1 end
